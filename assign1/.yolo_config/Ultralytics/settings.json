@@ -1,0 +1,19 @@
+{
+  "settings_version": "0.0.8",
+  "datasets_dir": "D:\\guardix\\assign1\\datasets",
+  "weights_dir": "weights",
+  "runs_dir": "runs",
+  "uuid": "c43407a9d829c4e001ed3e42514228b5f3697888f93b3fc36c855192750704b4",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "mlflow": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}

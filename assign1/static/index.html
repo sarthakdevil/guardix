@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LineWatch AI — Conveyor Belt CCTV Analytics</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131924;
+      --panel-2: #192231;
+      --border: #253247;
+      --text: #e6edf6;
+      --muted: #8b9bb4;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 22px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dot-live {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    h1 { font-size: 1.15rem; font-weight: 650; letter-spacing: 0.01em; }
+    .subtitle { font-size: 0.8rem; color: var(--muted); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .file-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover, .file-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    button.primary { background: #0e7490; border-color: #06b6d4; color: #fff; }
+    button.primary:hover { background: #0891b2; color: #fff; }
+    input[type="file"] { display: none; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-value {
+      font-size: 2.1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 5px; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge.RUNNING { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .badge.SLOW { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .badge.STOPPED { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+    .badge.INITIALIZING { background: rgba(139, 155, 180, 0.18); color: var(--muted); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .main-grid, .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .video-wrap {
+      background: #05070b;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    canvas#speedChart {
+      width: 100%;
+      height: 120px;
+      background: #0d121b;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    .scroll-box { max-height: 185px; overflow-y: auto; }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .ctrl-item label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .ctrl-item select, .ctrl-item input {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot-live"></div>
+      <div>
+        <h1>LineWatch AI — Conveyor Belt CCTV Monitor</h1>
+        <div class="subtitle" id="sourceLabel">Source: Real Conveyor Video</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button onclick="sendControl('pause')" id="btnPause">Pause</button>
+      <button onclick="sendControl('resume')" id="btnResume">Resume</button>
+      <button onclick="sendControl('restart')">Restart</button>
+      <button class="primary" onclick="sendControl('use_real')">Default Video</button>
+      <label class="file-btn">
+        Upload Video
+        <input type="file" id="videoUpload" accept="video/*" onchange="uploadVideo(this)" />
+      </label>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label"><span>1. Objects Passed</span><span>COUNT</span></div>
+      <div class="kpi-value" style="color: var(--cyan);" id="kpiPassed">0</div>
+      <div class="kpi-sub">Total units crossed virtual counting line</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label"><span>2. Active Object Speeds</span><span id="activeCountBadge">0 ON BELT</span></div>
+      <div class="kpi-value" style="color: var(--amber);" id="kpiAvgObjSpeed">0.0 cm/s</div>
+      <div class="kpi-sub" id="kpiObjSummary">Waiting for objects on belt...</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <span>3. Conveyor Belt Speed</span>
+        <span class="badge INITIALIZING" id="beltStateBadge">INITIALIZING</span>
+      </div>
+      <div class="kpi-value" style="color: var(--green);" id="kpiBeltSpeed">0.0 cm/s</div>
+      <div class="kpi-sub" id="kpiBeltSpeedMs">0.000 m/s (Optical Flow on Belt Surface)</div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="card">
+      <div class="card-title">
+        <span>Live Annotated CCTV Feed</span>
+        <span id="frameInfo">Frame 0</span>
+      </div>
+      <div class="video-wrap">
+        <img src="/video_feed" alt="Live Conveyor CCTV Stream" />
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl-item">
+          <label>Belt Direction</label>
+          <select id="cfgDirection" onchange="pushConfig()">
+            <option value="auto" selected>Auto-Detect</option>
+            <option value="left_to_right">Left → Right</option>
+            <option value="right_to_left">Right → Left</option>
+            <option value="top_to_bottom">Top → Bottom</option>
+            <option value="bottom_to_top">Bottom → Top</option>
+          </select>
+        </div>
+        <div class="ctrl-item">
+          <label>Calibration (px / meter)</label>
+          <input type="number" id="cfgPpm" value="420" min="50" max="2000" step="20" onchange="pushConfig()" />
+        </div>
+        <div class="ctrl-item">
+          <label>Counting Line Pos (0.1–0.9)</label>
+          <input type="number" id="cfgLine" value="0.50" min="0.1" max="0.9" step="0.05" onchange="pushConfig()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Belt Speed History (cm/s)</span></div>
+      <canvas id="speedChart" width="460" height="120"></canvas>
+
+      <div class="card-title"><span>Live Objects Currently on Belt</span></div>
+      <div class="scroll-box">
+        <table>
+          <thead><tr><th>Track ID</th><th>Speed (cm/s)</th><th>Speed (m/s)</th><th>Line Status</th></tr></thead>
+          <tbody id="activeTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card-title"><span>Recently Passed Objects</span></div>
+      <div class="scroll-box">
+        <table>
+          <thead><tr><th>ID</th><th>Crossing Speed</th><th>Time</th></tr></thead>
+          <tbody id="passedTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const speedHistory = [];
+    const maxHistory = 90;
+
+    function drawChart() {
+      const canvas = document.getElementById("speedChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 1;
+      for (let y = 24; y < h; y += 30) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      if (speedHistory.length < 2) return;
+
+      const maxVal = Math.max(25, ...speedHistory) * 1.15;
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      speedHistory.forEach((val, idx) => {
+        const x = (idx / (maxHistory - 1)) * w;
+        const y = h - (val / maxVal) * (h - 14) - 6;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/ws/telemetry`);
+      ws.onmessage = (ev) => {
+        const d = JSON.parse(ev.data);
+        document.getElementById("kpiPassed").textContent = d.total_passed;
+        document.getElementById("kpiBeltSpeed").textContent = `${d.belt_speed_cm_s.toFixed(1)} cm/s`;
+        document.getElementById("kpiBeltSpeedMs").textContent = `${d.belt_speed_m_s.toFixed(3)} m/s (Optical Flow)`;
+        document.getElementById("sourceLabel").textContent = `Source: ${d.source_label || "Video"}`;
+        document.getElementById("frameInfo").textContent = `Frame ${d.frame_idx} | ${d.fps} FPS`;
+
+        const badge = document.getElementById("beltStateBadge");
+        badge.textContent = d.belt_state;
+        badge.className = `badge ${d.belt_state}`;
+
+        const objs = d.active_objects || [];
+        document.getElementById("activeCountBadge").textContent = `${objs.length} ON BELT`;
+        if (objs.length > 0) {
+          const avg = objs.reduce((s, o) => s + o.speed_cm_s, 0) / objs.length;
+          document.getElementById("kpiAvgObjSpeed").textContent = `${avg.toFixed(1)} cm/s`;
+          document.getElementById("kpiObjSummary").textContent = objs
+            .slice(0, 4)
+            .map(o => `#${o.id}: ${o.speed_cm_s.toFixed(1)}`)
+            .join(" | ");
+        } else {
+          document.getElementById("kpiAvgObjSpeed").textContent = "—";
+          document.getElementById("kpiObjSummary").textContent = "No objects currently in ROI";
+        }
+
+        document.getElementById("activeTable").innerHTML = objs.map(o => `
+          <tr>
+            <td>#${o.id} ${o.label || ""}</td>
+            <td>${o.speed_cm_s.toFixed(1)} cm/s</td>
+            <td>${o.speed_m_s.toFixed(3)} m/s</td>
+            <td style="color:${o.counted ? 'var(--green)' : 'var(--amber)'}">${o.counted ? 'PASSED' : 'APPROACHING'}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="4" style="color:var(--muted)">Belt clear</td></tr>`;
+
+        const passed = d.recent_passed || [];
+        document.getElementById("passedTable").innerHTML = passed.map(p => `
+          <tr>
+            <td>#${p.id} ${p.label || ""}</td>
+            <td>${p.speed_cm_s.toFixed(1)} cm/s</td>
+            <td style="color:var(--muted)">${p.timestamp}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="3" style="color:var(--muted)">None yet</td></tr>`;
+
+        speedHistory.push(d.belt_speed_cm_s);
+        if (speedHistory.length > maxHistory) speedHistory.shift();
+        drawChart();
+      };
+      ws.onclose = () => setTimeout(connectWS, 1500);
+    }
+    connectWS();
+
+    async function sendControl(action) {
+      await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+    }
+
+    async function pushConfig() {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          direction: document.getElementById("cfgDirection").value,
+          pixels_per_meter: parseFloat(document.getElementById("cfgPpm").value),
+          line_pos_frac: parseFloat(document.getElementById("cfgLine").value),
+        }),
+      });
+    }
+
+    async function uploadVideo(input) {
+      if (!input.files.length) return;
+      const formData = new FormData();
+      formData.append("file", input.files[0]);
+      await fetch("/api/upload", { method: "POST", body: formData });
+    }
+  </script>
+</body>
+</html>
