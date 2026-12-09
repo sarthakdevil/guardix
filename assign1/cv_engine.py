@@ -1,13 +1,3 @@
-"""Adaptive YOLO + Optical Flow Computer Vision Engine for Conveyor Belt Monitoring.
-
-Zero hardcoded video-specific ROIs, area thresholds, or peak distances.
-Automatically:
-1. Detects and tracks objects using YOLOv8 + ByteTrack (excluding background people).
-2. Learns the active conveyor belt corridor and travel direction from live motion.
-3. Measures belt speed via CLAHE-normalized Farneback optical flow on the belt surface.
-4. Computes per-object speed (cm/s, m/s) and total objects crossing the virtual line.
-"""
-
 from __future__ import annotations
 
 import os
